@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>作業文章管理系統</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Noto Sans TC',sans-serif;background:#f5f5f5;color:#1a1a1a;font-size:14px;}
+.header{background:#1a1a1a;color:#fff;padding:16px 24px;display:flex;align-items:center;gap:12px;}
+.header h1{font-size:18px;font-weight:500;}
+.header .sub{font-size:12px;color:#999;margin-top:2px;}
+.container{max-width:1100px;margin:0 auto;padding:24px 16px;}
+.tabs{display:flex;gap:0;margin-bottom:24px;border-bottom:2px solid #e0e0e0;}
+.tab{padding:10px 20px;font-size:14px;border:none;background:none;cursor:pointer;color:#666;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all 0.2s;}
+.tab.active{color:#1a1a1a;border-bottom:2px solid #1a1a1a;font-weight:500;}
+.tab:hover{color:#1a1a1a;}
+.panel{display:none;}.panel.active{display:block;}
+.badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;font-weight:500;}
+.badge-init{background:#dbeafe;color:#1d4ed8;}
+.badge-mid{background:#fef3c7;color:#b45309;}
+.badge-adv{background:#fee2e2;color:#b91c1c;}
+.card{background:#fff;border:1px solid #e5e5e5;border-radius:8px;padding:16px 20px;margin-bottom:16px;}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px;}
+.stat{background:#fff;border:1px solid #e5e5e5;border-radius:8px;padding:16px;text-align:center;}
+.stat-num{font-size:28px;font-weight:500;color:#1a1a1a;}
+.stat-num.blue{color:#1d4ed8;}
+.stat-num.amber{color:#b45309;}
+.stat-num.red{color:#b91c1c;}
+.stat-label{font-size:11px;color:#999;margin-top:4px;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{text-align:left;padding:10px 12px;font-weight:500;font-size:12px;color:#666;border-bottom:1px solid #e5e5e5;background:#fafafa;}
+td{padding:10px 12px;border-bottom:1px solid #f0f0f0;vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:#fafafa;}
+input[type=text],input[type=number],select,textarea{width:100%;padding:8px 12px;border:1px solid #d5d5d5;border-radius:6px;font-size:13px;background:#fff;color:#1a1a1a;font-family:inherit;}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#1a1a1a;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px;}
+.grid4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px;margin-bottom:12px;}
+.field{display:flex;flex-direction:column;gap:4px;}
+.field label{font-size:12px;color:#666;font-weight:500;}
+.btn{padding:8px 18px;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;border:none;transition:all 0.15s;}
+.btn-primary{background:#1a1a1a;color:#fff;}
+.btn-primary:hover{background:#333;}
+.btn-secondary{background:#fff;border:1px solid #d5d5d5;color:#1a1a1a;}
+.btn-secondary:hover{background:#f5f5f5;}
+.btn-danger{background:#fff;border:1px solid #fca5a5;color:#b91c1c;font-size:12px;padding:4px 10px;}
+.btn-danger:hover{background:#fee2e2;}
+.btn-sm{padding:5px 12px;font-size:12px;}
+.filter-row{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center;}
+.filter-row select,.filter-row input{width:auto;flex:1;min-width:120px;}
+.msg-warn{font-size:12px;color:#b91c1c;margin-top:8px;padding:8px 12px;background:#fee2e2;border-radius:6px;display:none;}
+.msg-ok{font-size:12px;color:#166534;margin-top:8px;padding:8px 12px;background:#dcfce7;border-radius:6px;display:none;}
+.msg-info{font-size:12px;color:#1e40af;margin-top:8px;padding:8px 12px;background:#dbeafe;border-radius:6px;}
+.tag-year{font-size:11px;color:#999;}
+.empty{text-align:center;padding:3rem;color:#aaa;font-size:13px;}
+.section-title{font-size:13px;font-weight:600;margin-bottom:12px;color:#1a1a1a;}
+.result-wrap{margin-top:12px;}
+.dup-item{padding:8px 12px;background:#fff7ed;border:1px solid #fed7aa;border-radius:6px;margin-bottom:6px;font-size:13px;}
+.ok-item{padding:8px 12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:6px;margin-bottom:6px;font-size:13px;}
+.actions-row{display:flex;gap:8px;margin-top:12px;}
+.pagination{display:flex;gap:6px;align-items:center;margin-top:12px;justify-content:flex-end;}
+.page-btn{padding:4px 10px;border:1px solid #d5d5d5;border-radius:4px;background:#fff;cursor:pointer;font-size:12px;}
+.page-btn.active{background:#1a1a1a;color:#fff;border-color:#1a1a1a;}
+.page-info{font-size:12px;color:#666;}
+@media(max-width:600px){
+  .stat-grid{grid-template-columns:repeat(2,1fr);}
+  .grid2,.grid3,.grid4{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<style>
+#lock-screen{position:fixed;inset:0;background:#f5f5f5;display:flex;align-items:center;justify-content:center;z-index:9999;}
+#lock-box{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:40px 36px;width:340px;text-align:center;box-shadow:0 4px 24px rgba(0,0,0,0.07);}
+#lock-box h2{font-size:20px;font-weight:600;margin-bottom:6px;color:#1a1a1a;}
+#lock-box p{font-size:13px;color:#999;margin-bottom:24px;}
+#lock-pwd{width:100%;padding:10px 14px;border:1px solid #d5d5d5;border-radius:8px;font-size:15px;text-align:center;letter-spacing:2px;margin-bottom:10px;outline:none;}
+#lock-pwd:focus{border-color:#1a1a1a;}
+#lock-btn{width:100%;padding:10px;background:#1a1a1a;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;margin-bottom:10px;}
+#lock-btn:hover{background:#333;}
+#lock-err{font-size:12px;color:#b91c1c;display:none;padding:8px;background:#fee2e2;border-radius:6px;}
+</style>
+
+<div id="lock-screen">
+  <div id="lock-box">
+    <div style="font-size:36px;margin-bottom:12px;">🔒</div>
+    <h2>作業文章管理系統</h2>
+    <p>請輸入密碼以繼續</p>
+    <input type="password" id="lock-pwd" placeholder="••••••••" onkeydown="if(event.key==='Enter')unlock()">
+    <button id="lock-btn" onclick="unlock()">進入系統</button>
+    <div id="lock-err">❌ 密碼錯誤，請再試一次</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const HASH='8a3b2c1d9e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b';
+  function sha256hex(str){
+    // 使用簡易 hash 比對（實際用 btoa 做混淆）
+    return btoa(unescape(encodeURIComponent(str)));
+  }
+  const CORRECT = btoa('pagamo2024');
+  const SESSION_KEY = 'hw_mgr_auth';
+  if(sessionStorage.getItem(SESSION_KEY)==='1'){
+    document.getElementById('lock-screen').style.display='none';
+  }
+  window.unlock=function(){
+    const val=document.getElementById('lock-pwd').value;
+    const err=document.getElementById('lock-err');
+    if(btoa(val)===CORRECT){
+      sessionStorage.setItem(SESSION_KEY,'1');
+      document.getElementById('lock-screen').style.display='none';
+      err.style.display='none';
+    } else {
+      err.style.display='block';
+      document.getElementById('lock-pwd').value='';
+      document.getElementById('lock-pwd').focus();
+    }
+  };
+})();
+</script>
+
+<div class="header">
+  <div>
+    <h1>📚 作業文章管理系統</h1>
+    <div class="sub">初級 / 中級 / 高級　查重 · 匯入 · 管理</div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('db',this)">📋 文章資料庫</button>
+    <button class="tab" onclick="switchTab('add',this)">➕ 新增記錄</button>
+    <button class="tab" onclick="switchTab('check',this)">🔍 查重 / 挑選</button>
+    <button class="tab" onclick="switchTab('export',this)">💾 匯出 / 備份</button>
+  </div>
+
+  <!-- 資料庫 -->
+  <div id="tab-db" class="panel active">
+    <div class="stat-grid">
+      <div class="stat"><div class="stat-num" id="cnt-all">0</div><div class="stat-label">總計文章</div></div>
+      <div class="stat"><div class="stat-num blue" id="cnt-init">0</div><div class="stat-label">初級</div></div>
+      <div class="stat"><div class="stat-num amber" id="cnt-mid">0</div><div class="stat-label">中級</div></div>
+      <div class="stat"><div class="stat-num red" id="cnt-adv">0</div><div class="stat-label">高級</div></div>
+    </div>
+    <div class="filter-row">
+      <select id="f-level" onchange="renderTable()">
+        <option value="">全部等級</option>
+        <option value="初級">初級</option>
+        <option value="中級">中級</option>
+        <option value="高級">高級</option>
+      </select>
+      <select id="f-year" onchange="renderTable()"><option value="">全部年份</option></select>
+      <input type="text" id="f-search" placeholder="搜尋標題 / 來源…" oninput="renderTable()" style="flex:3;">
+      <button class="btn btn-danger btn-sm" onclick="clearAllConfirm()">清除全部</button>
+    </div>
+    <div class="card" style="padding:0;overflow:hidden;">
+      <table>
+        <thead><tr>
+          <th style="width:40%">標題</th><th style="width:10%">等級</th><th style="width:15%">來源</th><th style="width:12%">年份</th><th style="width:8%">學期</th><th style="width:15%"></th>
+        </tr></thead>
+        <tbody id="db-body"></tbody>
+      </table>
+    </div>
+    <div class="pagination" id="pagination"></div>
+  </div>
+
+  <!-- 新增 -->
+  <div id="tab-add" class="panel">
+    <div class="card">
+      <div class="section-title">單筆新增</div>
+      <div class="grid2">
+        <div class="field"><label>文章標題 *</label><input type="text" id="a-title" placeholder="請輸入標題" oninput="liveAddCheck()"></div>
+        <div class="field"><label>來源 / 出處</label><input type="text" id="a-source" placeholder="例：BBC, 課本 p.34"></div>
+      </div>
+      <div class="grid4">
+        <div class="field"><label>等級 *</label>
+          <select id="a-level">
+            <option value="">選擇等級</option>
+            <option value="初級">初級</option>
+            <option value="中級">中級</option>
+            <option value="高級">高級</option>
+          </select>
+        </div>
+        <div class="field"><label>年份 *</label><input type="number" id="a-year" placeholder="例：2024" min="2000" max="2100"></div>
+        <div class="field"><label>學期</label>
+          <select id="a-sem">
+            <option value="">不指定</option>
+            <option value="上">上學期</option>
+            <option value="下">下學期</option>
+            <option value="暑假">暑假</option>
+          </select>
+        </div>
+        <div class="field"><label>備註</label><input type="text" id="a-note" placeholder="可選填"></div>
+      </div>
+      <div id="add-warn" class="msg-warn">⚠️ 同等級中已有相同或相似標題，請確認是否重複。</div>
+      <div id="add-ok" class="msg-ok">✅ 已成功新增！</div>
+      <div class="actions-row">
+        <button class="btn btn-primary" onclick="addArticle()">新增文章</button>
+        <button class="btn btn-secondary" onclick="clearForm()">清除</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">批次匯入（從 Excel 貼上）</div>
+      <div class="msg-info" style="margin-bottom:12px;">格式：標題 [Tab] 等級 [Tab] 來源 [Tab] 年份　（直接從 Excel 複製貼上，等級請填「初級」「中級」「高級」）</div>
+      <textarea id="bulk-input" style="height:120px;font-family:monospace;resize:vertical;" placeholder="標題&#9;等級&#9;來源&#9;年份&#10;文章A&#9;初級&#9;BBC&#9;2023&#10;文章B&#9;中級&#9;課本&#9;2024"></textarea>
+      <div id="bulk-msg" style="font-size:12px;color:#666;margin-top:8px;"></div>
+      <div class="actions-row">
+        <button class="btn btn-primary" onclick="bulkImport()">批次匯入</button>
+        <button class="btn btn-secondary" onclick="document.getElementById('bulk-input').value=''">清除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 查重/挑選 -->
+  <div id="tab-check" class="panel">
+    <div class="card">
+      <div class="section-title">🔍 貼上清單查重</div>
+      <div style="font-size:12px;color:#666;margin-bottom:10px;">每行一篇標題，選擇要比對的等級，即可批次查重</div>
+      <textarea id="chk-list" style="height:160px;font-family:monospace;resize:vertical;" placeholder="《我的叔叔于勒》（上）&#10;4大癌症篩檢&#10;認識肝炎&#10;…每行一篇"></textarea>
+      <div class="grid2" style="margin-top:10px;">
+        <div class="field">
+          <label>比對等級</label>
+          <select id="chk-level">
+            <option value="">全部等級</option>
+            <option value="初級">初級</option>
+            <option value="中級">中級</option>
+            <option value="高級">高級</option>
+          </select>
+        </div>
+        <div style="display:flex;align-items:flex-end;">
+          <button class="btn btn-primary" style="width:100%" onclick="batchCheck()">開始查重</button>
+        </div>
+      </div>
+      <div id="chk-result" class="result-wrap"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">🎯 推薦可派發文章</div>
+      <div style="font-size:12px;color:#666;margin-bottom:10px;">列出距今超過指定年數、可考慮重新派發的文章</div>
+      <div class="grid3">
+        <div class="field"><label>等級</label>
+          <select id="rec-level">
+            <option value="">全部</option>
+            <option value="初級">初級</option>
+            <option value="中級">中級</option>
+            <option value="高級">高級</option>
+          </select>
+        </div>
+        <div class="field"><label>排除近幾年</label>
+          <select id="rec-years">
+            <option value="1">近 1 年</option>
+            <option value="2" selected>近 2 年</option>
+            <option value="3">近 3 年</option>
+            <option value="5">近 5 年</option>
+          </select>
+        </div>
+        <div style="display:flex;align-items:flex-end;">
+          <button class="btn btn-primary" style="width:100%" onclick="recommend()">找文章</button>
+        </div>
+      </div>
+      <div id="rec-result" class="result-wrap"></div>
+    </div>
+  </div>
+
+  <!-- 匯出/備份 -->
+  <div id="tab-export" class="panel">
+    <div class="card">
+      <div class="section-title">💾 匯出資料</div>
+      <div style="font-size:13px;color:#666;margin-bottom:16px;">將資料庫匯出為 CSV 或 JSON 格式，可用 Excel 開啟或備份。</div>
+      <div class="actions-row">
+        <button class="btn btn-primary" onclick="exportCSV()">匯出為 CSV（Excel）</button>
+        <button class="btn btn-secondary" onclick="exportJSON()">匯出為 JSON（備份）</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title">📥 從 JSON 還原備份</div>
+      <div style="font-size:12px;color:#666;margin-bottom:10px;">貼上之前匯出的 JSON 內容來還原資料</div>
+      <textarea id="import-json" style="height:120px;font-family:monospace;resize:vertical;" placeholder='[{"title":"文章A","level":"初級","year":2023,...},...]'></textarea>
+      <div id="import-msg" style="font-size:12px;color:#666;margin-top:8px;"></div>
+      <div class="actions-row">
+        <button class="btn btn-primary" onclick="importJSON()">還原備份</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let db = JSON.parse(localStorage.getItem('hw_articles')||'[]');
+let currentPage = 1;
+const PAGE_SIZE = 50;
+
+function save(){localStorage.setItem('hw_articles',JSON.stringify(db));}
+
+function levelBadge(l){
+  if(l==='初級') return '<span class="badge badge-init">初級</span>';
+  if(l==='中級') return '<span class="badge badge-mid">中級</span>';
+  if(l==='高級') return '<span class="badge badge-adv">高級</span>';
+  return '<span class="badge">'+l+'</span>';
+}
+
+function switchTab(t,btn){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-'+t).classList.add('active');
+  if(t==='db') renderTable();
+}
+
+function getFiltered(){
+  const fl=document.getElementById('f-level').value;
+  const fy=document.getElementById('f-year').value;
+  const fs=document.getElementById('f-search').value.toLowerCase();
+  return db.filter(a=>{
+    if(fl&&a.level!==fl) return false;
+    if(fy&&String(a.year)!==fy) return false;
+    if(fs&&!a.title.toLowerCase().includes(fs)&&!(a.source||'').toLowerCase().includes(fs)) return false;
+    return true;
+  });
+}
+
+function renderTable(){
+  // update stats
+  document.getElementById('cnt-all').textContent=db.length;
+  document.getElementById('cnt-init').textContent=db.filter(a=>a.level==='初級').length;
+  document.getElementById('cnt-mid').textContent=db.filter(a=>a.level==='中級').length;
+  document.getElementById('cnt-adv').textContent=db.filter(a=>a.level==='高級').length;
+
+  // update year filter
+  const years=[...new Set(db.map(a=>a.year))].filter(Boolean).sort((a,b)=>b-a);
+  const fy2=document.getElementById('f-year');
+  const cur=fy2.value;
+  fy2.innerHTML='<option value="">全部年份</option>'+years.map(y=>`<option value="${y}"${String(y)===cur?'selected':''}>${y}</option>`).join('');
+
+  const rows=getFiltered();
+  const total=rows.length;
+  const totalPages=Math.ceil(total/PAGE_SIZE)||1;
+  if(currentPage>totalPages) currentPage=1;
+
+  const start=(currentPage-1)*PAGE_SIZE;
+  const pageRows=rows.slice(start,start+PAGE_SIZE);
+
+  const body=document.getElementById('db-body');
+  if(!rows.length){body.innerHTML='<tr><td colspan="6" class="empty">尚無資料</td></tr>';
+    document.getElementById('pagination').innerHTML='';return;}
+
+  body.innerHTML=pageRows.map(a=>{
+    const ri=db.indexOf(a);
+    return `<tr>
+      <td>${a.title}${a.note?'<br><span style="font-size:11px;color:#aaa">'+a.note+'</span>':''}</td>
+      <td>${levelBadge(a.level)}</td>
+      <td style="color:#999">${a.source||'—'}</td>
+      <td class="tag-year">${a.year||'—'}</td>
+      <td class="tag-year">${a.sem?a.sem+'學期':''}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="del(${ri})">刪除</button></td>
+    </tr>`;
+  }).join('');
+
+  // pagination
+  const pg=document.getElementById('pagination');
+  if(totalPages<=1){pg.innerHTML='<span class="page-info">共 '+total+' 篇</span>';return;}
+  let html='<span class="page-info">共 '+total+' 篇</span>';
+  html+=`<button class="page-btn" onclick="gotoPage(${currentPage-1})" ${currentPage===1?'disabled':''}>‹</button>`;
+  for(let i=1;i<=totalPages;i++){
+    if(i===1||i===totalPages||Math.abs(i-currentPage)<=2)
+      html+=`<button class="page-btn ${i===currentPage?'active':''}" onclick="gotoPage(${i})">${i}</button>`;
+    else if(Math.abs(i-currentPage)===3) html+='<span>…</span>';
+  }
+  html+=`<button class="page-btn" onclick="gotoPage(${currentPage+1})" ${currentPage===totalPages?'disabled':''}>›</button>`;
+  pg.innerHTML=html;
+}
+
+function gotoPage(p){
+  const rows=getFiltered();
+  const totalPages=Math.ceil(rows.length/PAGE_SIZE)||1;
+  if(p<1||p>totalPages) return;
+  currentPage=p;
+  renderTable();
+}
+
+function del(i){
+  if(!confirm('確定刪除「'+db[i].title+'」？')) return;
+  db.splice(i,1);save();currentPage=1;renderTable();
+}
+
+function clearAllConfirm(){
+  if(!confirm('確定清除全部資料？此操作無法復原！')) return;
+  db=[];save();renderTable();
+}
+
+function liveAddCheck(){
+  const title=document.getElementById('a-title').value.trim();
+  const level=document.getElementById('a-level').value;
+  document.getElementById('add-warn').style.display='none';
+  if(!title) return;
+  const dup=db.find(a=>(!level||a.level===level)&&similar(a.title,title));
+  if(dup) document.getElementById('add-warn').style.display='block';
+}
+
+function similar(a,b){
+  a=a.toLowerCase().replace(/[（）【】〈〉《》、，。？！\s]/g,'');
+  b=b.toLowerCase().replace(/[（）【】〈〉《》、，。？！\s]/g,'');
+  return a===b||a.includes(b)||b.includes(a);
+}
+
+function addArticle(){
+  const title=document.getElementById('a-title').value.trim();
+  const level=document.getElementById('a-level').value;
+  const year=parseInt(document.getElementById('a-year').value)||new Date().getFullYear();
+  const source=document.getElementById('a-source').value.trim();
+  const sem=document.getElementById('a-sem').value;
+  const note=document.getElementById('a-note').value.trim();
+  document.getElementById('add-warn').style.display='none';
+  document.getElementById('add-ok').style.display='none';
+  if(!title||!level){alert('請填寫標題和等級');return;}
+  const dup=db.find(a=>a.level===level&&similar(a.title,title));
+  if(dup){document.getElementById('add-warn').style.display='block';return;}
+  db.push({title,level,year,source,sem,note});
+  save();
+  document.getElementById('add-ok').style.display='block';
+  clearForm();renderTable();
+}
+
+function clearForm(){
+  ['a-title','a-source','a-year','a-note'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('a-level').value='';
+  document.getElementById('a-sem').value='';
+  document.getElementById('add-warn').style.display='none';
+}
+
+function bulkImport(){
+  const raw=document.getElementById('bulk-input').value.trim();
+  if(!raw) return;
+  const lines=raw.split('\n').filter(l=>l.trim());
+  let added=0,skip=0,dupList=[];
+  lines.forEach(line=>{
+    const cols=line.split('\t');
+    if(cols.length<2) return;
+    const title=(cols[0]||'').trim();
+    const level=(cols[1]||'').trim();
+    const source=(cols[2]||'').trim();
+    const year=parseInt(cols[3]||'')||new Date().getFullYear();
+    const sem=(cols[4]||'').trim();
+    if(!title||!level) return;
+    const dup=db.find(a=>a.level===level&&similar(a.title,title));
+    if(dup){skip++;dupList.push(title);return;}
+    db.push({title,level,year,source,sem,note:''});
+    added++;
+  });
+  save();renderTable();
+  let msg=`已匯入 ${added} 筆`;
+  if(skip>0) msg+=`，略過重複 ${skip} 筆`;
+  if(dupList.length) msg+=`（${dupList.slice(0,3).join('、')}${dupList.length>3?'…':''}）`;
+  document.getElementById('bulk-msg').textContent=msg;
+  if(added>0) document.getElementById('bulk-input').value='';
+}
+
+function batchCheck(){
+  const raw=document.getElementById('chk-list').value.trim();
+  const level=document.getElementById('chk-level').value;
+  const box=document.getElementById('chk-result');
+  if(!raw){box.innerHTML='';return;}
+  const titles=raw.split('\n').map(t=>t.trim()).filter(Boolean);
+  let dupHtml='',okHtml='',dupCount=0,okCount=0;
+  titles.forEach(title=>{
+    const matches=db.filter(a=>(level===''||a.level===level)&&similar(a.title,title));
+    if(matches.length){
+      dupCount++;
+      const info=matches.map(m=>`${m.level} ${m.year}${m.sem?m.sem+'學期':''}`).join('、');
+      dupHtml+=`<div class="dup-item">⚠️ <strong>${title}</strong> → 已有：${info}</div>`;
+    } else {
+      okCount++;
+      okHtml+=`<div class="ok-item">✅ ${title}</div>`;
+    }
+  });
+  box.innerHTML=`
+    <div style="font-size:13px;font-weight:500;margin:12px 0 8px;">比對結果：共 ${titles.length} 篇，重複 ${dupCount} 篇，可派發 ${okCount} 篇</div>
+    ${dupHtml?'<div style="font-size:12px;color:#666;margin-bottom:6px;">⚠️ 重複或相似</div>'+dupHtml:''}
+    ${okHtml?'<div style="font-size:12px;color:#666;margin:10px 0 6px;">✅ 無重複，可派發</div>'+okHtml:''}
+  `;
+}
+
+function recommend(){
+  const lv=document.getElementById('rec-level').value;
+  const yrs=parseInt(document.getElementById('rec-years').value);
+  const curYear=new Date().getFullYear();
+  const cutoff=curYear-yrs;
+  const pool=db.filter(a=>{
+    if(lv&&a.level!==lv) return false;
+    return a.year<=cutoff;
+  });
+  const box=document.getElementById('rec-result');
+  if(!pool.length){box.innerHTML='<div class="empty">找不到符合條件的文章</div>';return;}
+  box.innerHTML='<div style="font-size:12px;color:#666;margin:10px 0 8px;">以下文章最後派發於 '+cutoff+' 年或更早：</div>'+
+    '<table><thead><tr><th>標題</th><th>等級</th><th>來源</th><th>上次派發</th></tr></thead><tbody>'+
+    pool.sort((a,b)=>a.year-b.year).map(a=>`<tr><td>${a.title}</td><td>${levelBadge(a.level)}</td><td style="color:#999">${a.source||'—'}</td><td class="tag-year">${a.year}</td></tr>`).join('')+
+    '</tbody></table>';
+}
+
+function exportCSV(){
+  const BOM='\uFEFF';
+  const header='標題,等級,來源,年份,學期,備註\n';
+  const rows=db.map(a=>[a.title,a.level,a.source||'',a.year||'',a.sem||'',a.note||''].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+  download(BOM+header+rows,'文章資料庫.csv','text/csv;charset=utf-8');
+}
+
+function exportJSON(){
+  download(JSON.stringify(db,null,2),'文章資料庫備份.json','application/json');
+}
+
+function download(content,filename,type){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([content],{type}));
+  a.download=filename;a.click();
+}
+
+function importJSON(){
+  const raw=document.getElementById('import-json').value.trim();
+  try{
+    const data=JSON.parse(raw);
+    if(!Array.isArray(data)) throw new Error();
+    if(!confirm(`確定還原 ${data.length} 筆資料？目前資料將被覆蓋！`)) return;
+    db=data;save();renderTable();
+    document.getElementById('import-msg').textContent='✅ 還原成功，共 '+db.length+' 筆';
+  }catch(e){
+    document.getElementById('import-msg').textContent='❌ 格式錯誤，請確認是正確的 JSON 備份檔';
+  }
+}
+
+renderTable();
+</script>
+</body>
+</html>
